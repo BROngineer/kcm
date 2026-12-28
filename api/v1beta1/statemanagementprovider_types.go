@@ -114,6 +114,32 @@ const (
 
 	// StateManagementProviderSelectorNotDefinedEvent indicates the event for the StateManagementProvider selector not defined
 	StateManagementProviderSelectorNotDefinedEvent = "StateManagementProviderSelectorNotDefined"
+
+	// StateManagementProviderReachableCondition indicates that kcm can call the adapter at the endpoint.
+	StateManagementProviderReachableCondition = "Reachable"
+	// StateManagementProviderReachableReason indicates that the adapter returned its capabilities.
+	StateManagementProviderReachableReason = "AdapterReachable"
+	// StateManagementProviderInvalidSpecReason indicates that the spec has no audience or no caBundle.
+	StateManagementProviderInvalidSpecReason = "InvalidSpec"
+	// StateManagementProviderCABundleNotFoundReason indicates that the Secret or its key from caBundle does not exist.
+	StateManagementProviderCABundleNotFoundReason = "CABundleNotFound"
+	// StateManagementProviderCABundleInvalidReason indicates that the caBundle value has no PEM certificates.
+	StateManagementProviderCABundleInvalidReason = "CABundleInvalid"
+	// StateManagementProviderUnauthorizedReason indicates that the adapter rejected the token of kcm.
+	StateManagementProviderUnauthorizedReason = "Unauthorized"
+	// StateManagementProviderUnreachableReason indicates that the call to the adapter failed.
+	StateManagementProviderUnreachableReason = "AdapterUnreachable"
+
+	// StateManagementProviderCompatibleCondition indicates that kcm and the adapter implement compatible versions of the contract.
+	StateManagementProviderCompatibleCondition = "Compatible"
+	// StateManagementProviderCompatibleReason indicates that the version and the features of the adapter are compatible.
+	StateManagementProviderCompatibleReason = "AdapterCompatible"
+	// StateManagementProviderIncompatibleVersionReason indicates that the MAJOR.MINOR version of the adapter is different.
+	StateManagementProviderIncompatibleVersionReason = "IncompatibleVersion"
+	// StateManagementProviderMissingBaselineFeaturesReason indicates that the adapter does not support all baseline features.
+	StateManagementProviderMissingBaselineFeaturesReason = "MissingBaselineFeatures"
+	// StateManagementProviderCompatibilityUnknownReason indicates that kcm did not get the capabilities of the adapter.
+	StateManagementProviderCompatibilityUnknownReason = "CompatibilityUnknown"
 )
 
 // StateManagementProviderSpec defines the desired state of StateManagementProvider

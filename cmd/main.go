@@ -351,8 +351,9 @@ func setupControllers(mgr ctrl.Manager, currentNamespace string, cfg config) err
 	}
 
 	if err = (&statemanagementprovider.Reconciler{
-		Client:          mgr.GetClient(),
-		SystemNamespace: currentNamespace,
+		Client:             mgr.GetClient(),
+		SystemNamespace:    currentNamespace,
+		ServiceAccountName: os.Getenv("KCM_NAME"),
 	}).SetupWithManager(mgr); err != nil {
 		setupLog.Error(err, "unable to create controller", "controller", "StateManagementProvider")
 		return err

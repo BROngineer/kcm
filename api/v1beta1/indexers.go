@@ -51,6 +51,7 @@ func SetupIndexers(ctx context.Context, mgr ctrl.Manager) error {
 		setupServiceSetMultiClusterServiceIndexer,
 		setupServiceSetProviderIndexer,
 		setupCredentialRegionIndexer,
+		setupStateManagementProviderCABundleIndexer,
 	} {
 		merr = errors.Join(merr, f(ctx, mgr))
 	}
@@ -602,4 +603,22 @@ func ExtractCredentialRegion(o client.Object) []string {
 		return nil
 	}
 	return []string{cred.Spec.Region}
+}
+
+// state management provider
+
+// StateManagementProviderCABundleIndexKey indexer field name to extract the namespaced name of the caBundle Secret from [StateManagementProvider] object.
+const StateManagementProviderCABundleIndexKey = ".spec.caBundle"
+
+func setupStateManagementProviderCABundleIndexer(ctx context.Context, mgr ctrl.Manager) error {
+	return mgr.GetFieldIndexer().IndexField(ctx, &StateManagementProvider{}, StateManagementProviderCABundleIndexKey, ExtractStateManagementProviderCABundle)
+}
+
+// ExtractStateManagementProviderCABundle returns the namespaced name of the caBundle Secret from [StateManagementProvider] object.
+func ExtractStateManagementProviderCABundle(o client.Object) []string {
+	smp, ok := o.(*StateManagementProvider)
+	if !ok || smp.Spec.CABundle == nil {
+		return nil
+	}
+	return []string{smp.Spec.CABundle.Namespace + "/" + smp.Spec.CABundle.Name}
 }

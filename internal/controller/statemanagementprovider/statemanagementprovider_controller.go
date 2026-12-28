@@ -38,13 +38,16 @@ import (
 	"k8s.io/client-go/discovery"
 	"k8s.io/client-go/discovery/cached/memory"
 	"k8s.io/client-go/dynamic"
+	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/rest"
 	"k8s.io/client-go/restmapper"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/controller"
+	"sigs.k8s.io/controller-runtime/pkg/handler"
 
 	kcmv1 "github.com/K0rdent/kcm/api/v1beta1"
+	"github.com/K0rdent/kcm/internal/ksmclient"
 	"github.com/K0rdent/kcm/internal/record"
 	ratelimitutil "github.com/K0rdent/kcm/internal/util/ratelimit"
 )
@@ -74,7 +77,12 @@ type Reconciler struct {
 	config          *rest.Config
 	restMapper      apimeta.RESTMapper
 	timeFunc        func() time.Time
+	tokens          ksmclient.TokenSource
+	clients         *adapterClients
 	SystemNamespace string
+	// ServiceAccountName is the ServiceAccount of kcm. kcm calls the adapters
+	// with the tokens of this ServiceAccount.
+	ServiceAccountName string
 }
 
 func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (result ctrl.Result, err error) {
@@ -86,6 +94,7 @@ func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (result ct
 	err = r.Get(ctx, req.NamespacedName, smp)
 	if apierrors.IsNotFound(err) {
 		l.Info("StateManagementProvider not found, skipping")
+		r.clients.forget(req.Name)
 		return ctrl.Result{}, nil
 	}
 	if err != nil {
@@ -97,7 +106,7 @@ func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (result ct
 		return ctrl.Result{}, nil
 	}
 
-	if smp.Spec.Selector == nil {
+	if smp.Spec.Endpoint == "" && smp.Spec.Selector == nil {
 		record.Eventf(smp, nil, kcmv1.StateManagementProviderSelectorNotDefinedEvent, "Reconcile",
 			"StateManagementProvider %s has no selector defined, skipping reconciliation", smp.Name)
 		l.V(1).Info("StateManagementProvider has no selector defined, skipping reconciliation")
@@ -124,6 +133,15 @@ func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (result ct
 			result.RequeueAfter = requeueInterval
 		}
 	}()
+
+	if smp.Spec.Endpoint != "" {
+		r.reconcileEndpoint(ctx, smp)
+		return ctrl.Result{}, nil
+	}
+	r.clients.forget(smp.Name)
+	removeConditions(smp, endpointModeConditions)
+	smp.Status.APIVersion = ""
+	smp.Status.Features = nil
 
 	fillConditions(smp, r.timeFunc())
 
@@ -176,6 +194,17 @@ func (r *Reconciler) SetupWithManager(mgr ctrl.Manager) error {
 		return dynamic.NewForConfig(config)
 	}
 
+	if r.tokens == nil {
+		clientset, err := kubernetes.NewForConfig(r.config)
+		if err != nil {
+			return fmt.Errorf("failed to create clientset: %w", err)
+		}
+		r.tokens = ksmclient.NewServiceAccountTokenSource(clientset.CoreV1(), r.SystemNamespace, r.ServiceAccountName)
+	}
+	if r.clients == nil {
+		r.clients = newAdapterClients()
+	}
+
 	return ctrl.NewControllerManagedBy(mgr).
 		WithOptions(controller.TypedOptions[ctrl.Request]{
 			MaxConcurrentReconciles: 10,
@@ -185,6 +214,7 @@ func (r *Reconciler) SetupWithManager(mgr ctrl.Manager) error {
 		Owns(&corev1.ServiceAccount{}).
 		Owns(&rbacv1.ClusterRole{}).
 		Owns(&rbacv1.ClusterRoleBinding{}).
+		Watches(&corev1.Secret{}, handler.EnqueueRequestsFromMapFunc(r.providersForSecret)).
 		Complete(r)
 }
 

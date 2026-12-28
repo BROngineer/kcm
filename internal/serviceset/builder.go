@@ -15,7 +15,6 @@
 package serviceset
 
 import (
-	"errors"
 	"fmt"
 	"maps"
 
@@ -111,8 +110,9 @@ func (b *Builder) Build() (*kcmv1.ServiceSet, error) {
 
 // extractRequiredLabels extracts the required labels from a selector.
 func extractRequiredLabels(selector *metav1.LabelSelector) (map[string]string, error) {
+	// A provider with an endpoint gets its ServiceSets by spec.provider.name and has no selector.
 	if selector == nil {
-		return nil, errors.New("selector cannot be nil")
+		return make(map[string]string), nil
 	}
 
 	result := make(map[string]string)
