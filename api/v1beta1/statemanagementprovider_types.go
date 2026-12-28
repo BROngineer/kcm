@@ -118,26 +118,38 @@ const (
 
 // StateManagementProviderSpec defines the desired state of StateManagementProvider
 type StateManagementProviderSpec struct {
-	// +required
+	// +optional
 
 	// selector is label selector to be used to filter the [ServiceSet] objects to be reconciled.
 	Selector *metav1.LabelSelector `json:"selector,omitempty"`
-	// +required
+	// +optional
+
+	// caBundle is the secret key reference for the adapter's CA certificate.
+	CABundle *AdapterCABundleKeySelector `json:"caBundle,omitempty"`
+	// +optional
+	// +kubebuilder:validation:XValidation:rule="isURL(self) && url(self).getScheme() == 'https'",message="endpoint must be an https URL"
+
+	// endpoint is the URL pointing to the KSM adapter service.
+	Endpoint string `json:"endpoint,omitempty"`
+	// +optional
+	// +kubebuilder:validation:MinLength=1
+
+	// audience is the audience of the kcm token.
+	Audience string `json:"audience,omitempty"`
+	// +optional
 
 	// adapter is an operator that translates the k0rdent API objects into provider-specific API objects.
 	// It is represented as a reference to operator object
 	Adapter ResourceReference `json:"adapter,omitzero"`
 	// +listType=atomic
-	// +required
-	// +kubebuilder:validation:MinItems=1
+	// +optional
 
 	// provisioner is a set of resources required for the provider to operate. These resources
 	// reconcile provider-specific API objects. It is represented as a list of references to
 	// provider's objects
 	Provisioner []ResourceReference `json:"provisioner,omitempty"`
 	// +listType=atomic
-	// +required
-	// +kubebuilder:validation:MinItems=1
+	// +optional
 
 	// provisionerCRDs is a set of references to provider-specific CustomResourceDefinition objects,
 	// which are required for the provider to operate.
@@ -147,6 +159,26 @@ type StateManagementProviderSpec struct {
 	// suspend suspends the StateManagementProvider. Suspending a StateManagementProvider
 	// will prevent the adapter from reconciling any resources.
 	Suspend bool `json:"suspend,omitempty"`
+}
+
+// AdapterCABundleKeySelector defines the name, namespace of the Secret and the key
+// in the Secret's data where the adapter's CA certificate is stored.
+type AdapterCABundleKeySelector struct {
+	// +required
+	// +kubebuilder:validation:MinLength=1
+
+	// name is the name of the Secret object.
+	Name string `json:"name"`
+	// +required
+	// +kubebuilder:validation:MinLength=1
+
+	// namespace is the namespace of the Secret object.
+	Namespace string `json:"namespace"`
+	// +required
+	// +kubebuilder:validation:MinLength=1
+
+	// key is the key containing the adapter's CA certificate.
+	Key string `json:"key"`
 }
 
 // ResourceReference is a cross-namespace reference to a resource
@@ -203,6 +235,15 @@ type ProvisionerCRD struct {
 
 // StateManagementProviderStatus defines the observed state of StateManagementProvider
 type StateManagementProviderStatus struct {
+	// +optional
+
+	// apiVersion is the ksm-provider-api version served by the adapter.
+	APIVersion string `json:"apiVersion,omitempty"`
+	// +optional
+	// +listType=atomic
+
+	// features is a list of capabilities announced by the adapter.
+	Features []string `json:"features,omitempty"`
 	// +listType=map
 	// +listMapKey=type
 	// +optional

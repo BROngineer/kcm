@@ -103,6 +103,36 @@ spec:
                     - namespace
                     - readinessRule
                   type: object
+                audience:
+                  description: audience is the audience of the kcm token.
+                  minLength: 1
+                  type: string
+                caBundle:
+                  description: caBundle is the secret key reference for the adapter's CA certificate.
+                  properties:
+                    key:
+                      description: key is the key containing the adapter's CA certificate.
+                      minLength: 1
+                      type: string
+                    name:
+                      description: name is the name of the Secret object.
+                      minLength: 1
+                      type: string
+                    namespace:
+                      description: namespace is the namespace of the Secret object.
+                      minLength: 1
+                      type: string
+                  required:
+                    - key
+                    - name
+                    - namespace
+                  type: object
+                endpoint:
+                  description: endpoint is the URL pointing to the KSM adapter service.
+                  type: string
+                  x-kubernetes-validations:
+                    - message: endpoint must be an https URL
+                      rule: isURL(self) && url(self).getScheme() == 'https'
                 provisioner:
                   description: |-
                     provisioner is a set of resources required for the provider to operate. These resources
@@ -138,7 +168,6 @@ spec:
                       - namespace
                       - readinessRule
                     type: object
-                  minItems: 1
                   type: array
                   x-kubernetes-list-type: atomic
                 provisionerCRDs:
@@ -169,7 +198,6 @@ spec:
                       - resources
                       - version
                     type: object
-                  minItems: 1
                   type: array
                   x-kubernetes-list-type: atomic
                 selector:
@@ -221,16 +249,14 @@ spec:
                     suspend suspends the StateManagementProvider. Suspending a StateManagementProvider
                     will prevent the adapter from reconciling any resources.
                   type: boolean
-              required:
-                - adapter
-                - provisioner
-                - provisionerCRDs
-                - selector
               type: object
             status:
               description: status describes the observed state
               minProperties: 1
               properties:
+                apiVersion:
+                  description: apiVersion is the ksm-provider-api version served by the adapter.
+                  type: string
                 conditions:
                   description: conditions is a list of conditions for the state management provider
                   items:
@@ -291,6 +317,12 @@ spec:
                   x-kubernetes-list-map-keys:
                     - type
                   x-kubernetes-list-type: map
+                features:
+                  description: features is a list of capabilities announced by the adapter.
+                  items:
+                    type: string
+                  type: array
+                  x-kubernetes-list-type: atomic
                 ready:
                   default: false
                   description: ready is true if the state management provider is valid
