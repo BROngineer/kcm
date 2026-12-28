@@ -287,10 +287,8 @@ type StateManagementProviderStatus struct {
 // +kubebuilder:object:root=true
 // +kubebuilder:subresource:status
 // +kubebuilder:resource:scope=Cluster,shortName=smp
-// +kubebuilder:printcolumn:name="rbac",type="string",JSONPath=`.status.conditions[?(@.type=="RBACReady")].status`,description="Shows readiness of RBAC objects",priority=0
-// +kubebuilder:printcolumn:name="adapter",type="string",JSONPath=`.status.conditions[?(@.type=="AdapterReady")].status`,description="Shows readiness of adapter",priority=0
-// +kubebuilder:printcolumn:name="provisioner",type="string",JSONPath=`.status.conditions[?(@.type=="ProvisionerReady")].status`,description="Shows readiness of provisioner",priority=0
-// +kubebuilder:printcolumn:name="provisioner crds",type="string",JSONPath=`.status.conditions[?(@.type=="ProvisionerCRDsReady")].status`,description="Shows readiness of required custom resources",priority=0
+// +kubebuilder:printcolumn:name="reachable",type="string",JSONPath=`.status.conditions[?(@.type=="Reachable")].status`,description="Shows adapter reachability",priority=0
+// +kubebuilder:printcolumn:name="compatible",type="string",JSONPath=`.status.conditions[?(@.type=="Compatible")].status`,description="Shows adapter compatibility",priority=0
 // +kubebuilder:printcolumn:name="ready",type="boolean",JSONPath=".status.ready",description="Shows readiness of provider",priority=0
 // +kubebuilder:printcolumn:name="suspended",type="boolean",JSONPath=".spec.suspend",description="Shows whether provider is suspended",priority=0
 // +kubebuilder:printcolumn:name="age",type=date,JSONPath=`.metadata.creationTimestamp`,description="Time elapsed since object creation",priority=0
